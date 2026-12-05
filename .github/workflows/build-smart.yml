@@ -1,0 +1,41 @@
+name: Build mihomo smart
+
+on:
+  push:
+    branches: [smart]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            asset: mihomo-linux-amd64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+
+      - name: Build
+        run: |
+          go version
+          TAGS="with_gvisor"
+          CGO_ENABLED=0 go build -tags "$TAGS" -trimpath -ldflags "-s -w -X 'github.com/metacubex/mihomo/constant.Version=v1.19.33-smart' -X 'github.com/metacubex/mihomo/constant.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)' -buildid=" ./main.go
+          mv mihomo ${{ matrix.asset }}
+          chmod +x ${{ matrix.asset }}
+          ./${{ matrix.asset }} -v
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mihomo-linux-amd64-smart
+          path: mihomo-linux-amd64
+          retention-days: 90

@@ -30,6 +30,7 @@ const (
 	Fallback
 	URLTest
 	LoadBalance
+	Smart
 
 	Shadowsocks
 	ShadowsocksR
@@ -156,6 +157,11 @@ type DelayHistory struct {
 	Delay uint16    `json:"delay"`
 }
 
+type SpeedHistory struct {
+	Time  time.Time `json:"time"`
+	Speed uint64    `json:"speed"` // bytes/sec
+}
+
 type ProxyState struct {
 	Alive   bool           `json:"alive"`
 	History []DelayHistory `json:"history"`
@@ -171,6 +177,11 @@ type Proxy interface {
 	ExtraDelayHistories() map[string]ProxyState
 	LastDelayForTestUrl(url string) uint16
 	URLTest(ctx context.Context, url string, expectedStatus utils.IntRanges[uint16]) (uint16, error)
+
+	SpeedHistory() []SpeedHistory
+	PushSpeed(speed uint64)
+	LastSpeed() uint64
+	EffectiveSpeed() uint64
 }
 
 // AdapterType is enum of adapter type
@@ -252,6 +263,8 @@ func (at AdapterType) String() string {
 		return "URLTest"
 	case LoadBalance:
 		return "LoadBalance"
+	case Smart:
+		return "Smart"
 	default:
 		return "Unknown"
 	}
@@ -264,7 +277,7 @@ type UDPPacket interface {
 
 	// WriteBack writes the payload with source IP/Port equals addr
 	// - variable source IP/Port is important to STUN
-	// - if addr is not provided, WriteBack will write out UDP packet with SourceIP/Port equals to original Target,
+	// - if addr is not provided, WriteBack will send UDP packet with SourceIP/Port equals to original Target,
 	//   this is important when using Fake-IP.
 	WriteBack
 

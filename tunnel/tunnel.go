@@ -70,6 +70,13 @@ var (
 	ruleUpdateCallback = utils.NewCallback[P.RuleProvider]()
 )
 
+// 供 statistic.SpeedObserver 把 leaf 名字解析回 C.Proxy（用于 Smart 组的速度采样）
+func init() {
+	statistic.RegisterProxyResolver(func(name string) C.Proxy {
+		return GetProxy(name)
+	})
+}
+
 type tunnel struct{}
 
 var Tunnel = tunnel{}
@@ -214,6 +221,13 @@ func UpdateRules(newRules []C.Rule, newSubRule map[string][]C.Rule, rp map[strin
 // Proxies return all proxies
 func Proxies() map[string]C.Proxy {
 	return proxies
+}
+
+// GetProxy 按名称返回代理（线程安全）
+func GetProxy(name string) C.Proxy {
+	configMux.RLock()
+	defer configMux.RUnlock()
+	return proxies[name]
 }
 
 // Providers return all compatible providers
