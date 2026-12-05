@@ -219,7 +219,7 @@ func ParseProxyGroup(config map[string]any, proxyMap map[string]C.Proxy, provide
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", groupName, err)
 		}
-		return NewSmart(groupOption, emptyFallback, providers, opts...)
+		return NewSmart(&groupOption, emptyFallback, providers, opts...)
 	case "relay":
 		return nil, fmt.Errorf("%w: The group [%s] with relay type was removed, please using dialer-proxy instead", errType, groupName)
 	default:
